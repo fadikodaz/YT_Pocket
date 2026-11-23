@@ -2755,6 +2755,9 @@ svg {
   grid-template-columns: 1.6fr repeat(3, 1fr);
   gap: 24px;
 }
+.fcols.no-partners {
+  grid-template-columns: 1.6fr repeat(2, 1fr);
+}
 .fcol .brand {
   font-size: 1.25rem;
 }
@@ -2888,6 +2891,9 @@ svg {
 @media (max-width: 1000px) {
   .fcols {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .fcols.no-partners {
+    grid-template-columns: repeat(2, 1fr);
   }
   .fcol.about {
     grid-column: 1 / -1;
