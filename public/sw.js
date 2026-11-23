@@ -1,6 +1,6 @@
-// Service worker: makes YTPocket installable and keeps the app shell
+// Service worker: makes MP3 YT2 Downloader installable and keeps the app shell
 // available when the network drops. API calls and downloads are never cached.
-const CACHE = 'ytpocket-shell-v4';
+const CACHE = 'mp3yt2-shell-v5';
 const SHELL = [
   '/',
   '/app.css',

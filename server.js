@@ -193,7 +193,7 @@ app.use((req, res, next) => {
 const site = buildPages();
 
 // Absolute site address for canonical links and the sitemap. Set PUBLIC_URL
-// in production (e.g. https://ytpocket.com); otherwise it is derived from the
+// in production (e.g. https://mp3yt2downloader.com); otherwise it is derived from the
 // request, accepting only a plain host name so a forged Host header can't
 // inject anything into the page.
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
@@ -225,6 +225,14 @@ app.get('/sitemap.xml', (req, res) => {
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
     );
 });
+
+// IndexNow: Bing, Yandex and Seznam fetch this key file to confirm that we own
+// the site. Google does not use IndexNow; it reads the sitemap in Search
+// Console. Set INDEXNOW_KEY (8-128 letters, digits or dashes) in .env.
+const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || '').trim();
+if (INDEXNOW_KEY) {
+  app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => res.type('text/plain').send(INDEXNOW_KEY));
+}
 
 // Static UI. Fonts and icons rarely change: cache for a week. Everything else
 // (JS, CSS, manifest, service worker) is revalidated on each load, so an
@@ -994,9 +1002,39 @@ app.post('/api/admin/update-ytdlp', rateLimit({ max: 5 }), async (req, res) => {
   }
 });
 
-app.use('/api', (req, res) => res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' }));
+// Tell IndexNow (Bing, Yandex, Seznam) about every page, so a new deploy gets
+// crawled within minutes instead of days. Needs INDEXNOW_KEY and ADMIN_TOKEN.
+app.post('/api/admin/indexnow', rateLimit({ max: 5 }), async (req, res) => {
+  if (!INDEXNOW_KEY) {
+    return res.status(403).json({
+      error: 'IndexNow is disabled.',
+      code: 'FORBIDDEN',
+      hint: 'Set INDEXNOW_KEY in the environment to enable it.',
+    });
+  }
+  if (!isAdmin(req)) {
+    return res.status(401).json({ error: 'Not authorized.', code: 'UNAUTHORIZED', hint: '' });
+  }
+  const origin = originOf(req);
+  const urls = site.list.map((p) => `${origin}${p.path}`);
+  try {
+    const r = await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        host: new URL(origin).host,
+        key: INDEXNOW_KEY,
+        keyLocation: `${origin}/${INDEXNOW_KEY}.txt`,
+        urlList: urls,
+      }),
+    });
+    res.json({ ok: r.ok, status: r.status, submitted: urls.length });
+  } catch (e) {
+    sendError(res, e);
+  }
+});
 
-// Anything else: a friendly "page not found" that still contains the tool.
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' })); // Anything else: a friendly "page not found" that still contains the tool.
 app.use((req, res) => {
   if (req.method === 'GET' && req.accepts('html')) return sendPage(res, site.notFound, req, 404);
   res.status(404).type('text/plain').send('Not found');

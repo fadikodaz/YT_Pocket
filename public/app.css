@@ -1,4 +1,4 @@
-/* YTPocket: bold "sticker" style. Yellow ground, thick ink outlines with an
+/* MP3 YT2 Downloader: bold "sticker" style. Yellow ground, thick ink outlines with an
    offset shadow, pink for selected things and progress, mint for download.
    Icons: /icons.svg (Phosphor + Simple Icons), filled with currentColor.
 
@@ -2924,6 +2924,19 @@ svg {
   }
 }
 @media (max-width: 559px) {
+  .brand {
+    font-size: 1.05rem;
+    gap: 7px;
+  }
+  .logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .logo .ic {
+    width: 17px;
+    height: 17px;
+  }
   .devices {
     grid-template-columns: 1fr;
   }

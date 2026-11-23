@@ -1,4 +1,4 @@
-# YTPocket home worker (Windows): a SOCKS proxy that only the YTPocket
+# MP3 YT2 Downloader home worker (Windows): a SOCKS proxy that only the MP3 YT2 Downloader
 # server may use, over Tailscale. YouTube traffic from the server goes out
 # through this PC's home connection (see YTDLP_PROXY_YOUTUBE in .env.example).
 #
@@ -12,7 +12,7 @@ $dir = 'C:\3proxy'
 $url = 'https://github.com/3proxy/3proxy/releases/download/1.0.3/3proxy-1.0.3-x64.zip'
 $sha = 'F831B550C532CD6C8DAA11EC8CDD6BCFD62A37701A5BD8367A4BFA06A0660251'
 
-Write-Host "Setting up the YTPocket proxy for server $ServerIp ..." -ForegroundColor Cyan
+Write-Host "Setting up the MP3 YT2 Downloader proxy for server $ServerIp ..." -ForegroundColor Cyan
 
 # Remove an older install (re-running the script is safe).
 if (Get-Service 3proxy -ErrorAction SilentlyContinue) {
@@ -52,8 +52,8 @@ $cfg = @(
 )
 Set-Content -Path (Join-Path $dir '3proxy.cfg') -Value $cfg -Encoding ascii
 
-Get-NetFirewallRule -DisplayName 'YTPocket proxy (server only)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName 'YTPocket proxy (server only)' -Direction Inbound -Protocol TCP `
+Get-NetFirewallRule -DisplayName 'MP3 YT2 Downloader proxy (server only)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName 'MP3 YT2 Downloader proxy (server only)' -Direction Inbound -Protocol TCP `
   -LocalPort 1080 -RemoteAddress $ServerIp -Action Allow | Out-Null
 
 Push-Location $dir

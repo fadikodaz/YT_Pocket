@@ -1,4 +1,4 @@
-# YTPocket
+# MP3 YT2 Downloader
 
 A self-hosted YouTube video and MP3 downloader with a web UI, built on the
 official [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
@@ -48,7 +48,7 @@ accounts, files never leave your server except to the user who asked for them.
 - **Job queue:** identical requests share one job; finished files are kept 15
   minutes for re-download.
 - **Installable app (PWA):** add it to your home screen; on Android, share a
-  video from the YouTube app straight to YTPocket. Links like `/?url=...` or
+  video from the YouTube app straight to MP3 YT2 Downloader. Links like `/?url=...` or
   `/?v=VIDEO_ID` open a video directly.
 - **Phone first:** big "tap to paste" area, bottom-sheet format list, drag &
   drop, yellow design with an optional dark mode (moon button), keyboard and

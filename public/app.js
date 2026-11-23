@@ -1,4 +1,4 @@
-// YTPocket web UI. No framework, no build step.
+// MP3 YT2 Downloader web UI. No framework, no build step.
 //
 // Flow: paste a link -> "Get video" (/api/info) -> pick MP4 or MP3 -> tap a
 // quality. That row becomes its own progress bar while the server prepares
@@ -1265,7 +1265,7 @@ el.dropZone.addEventListener('drop', (e) => {
 
 // ------------------------------------------------------------------- boot --
 
-// Links like /?url=..., /?v=ID, and Android "Share to YTPocket" (?text=...).
+// Links like /?url=..., /?v=ID, and Android "Share to MP3 YT2 Downloader" (?text=...).
 function launchLink() {
   const q = new URLSearchParams(location.search);
   const raw = [q.get('url'), q.get('v'), q.get('text'), q.get('title')].filter(Boolean).join(' ');

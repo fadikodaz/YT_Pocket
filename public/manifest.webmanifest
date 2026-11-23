@@ -1,6 +1,6 @@
 {
-  "name": "YTPocket: YouTube Video & MP3 Downloader",
-  "short_name": "YTPocket",
+  "name": "MP3 YT2 Downloader: YouTube Video & MP3 Downloader",
+  "short_name": "MP3 YT2",
   "description": "Download YouTube videos as MP4 or MP3 to your phone or computer.",
   "id": "/",
   "start_url": "/",
