@@ -3,6 +3,12 @@
   Tool page template, rendered by lib/pages.js from lib/content.js.
   {{name}} = escaped text, {{{name}}} = HTML built by the renderer,
   {{origin}} = filled in per request. Not served directly.
+  {{{themeScript}}} = public/theme.js, inlined so the dark theme applies before
+  the first paint (a separate <script src> would block rendering); server.js
+  allows it with the matching CSP hash — see lib/theme-script.js.
+  {{{sheetSwitch}}} = the "switch to the other format" link, built by
+  lib/pages.js only when the page really has one (an empty href would be a
+  dead anchor for users and crawlers).
 -->
 <html lang="{{lang}}">
   <head>
@@ -13,7 +19,7 @@
     <link rel="canonical" href="{{origin}}{{path}}" />
     {{{robots}}}
     <meta name="theme-color" content="#FFD43B" />
-    <script src="/theme.js"></script>
+    <script>{{{themeScript}}}</script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MP3 YT2 Downloader" />
     <meta property="og:title" content="{{title}}" />
@@ -148,7 +154,7 @@
 
             <ul class="options" id="options"></ul>
             <p class="options-more" id="optionsMore" hidden></p>
-            <a class="sheet-switch" id="sheetSwitch" href="{{altPath}}" data-path="{{altPath}}" hidden>{{altLabel}}</a>
+            {{{sheetSwitch}}}
           </section>
         </section>
       </div>
