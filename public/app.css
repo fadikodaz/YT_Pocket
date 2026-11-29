@@ -599,6 +599,11 @@ svg {
   height: 100%;
   object-fit: cover;
 }
+/* The <picture> only selects between the WebP and the JPG; the <img> must keep
+   sizing itself against .ex-media (width/height 100%, aspect-ratio box). */
+.ex-media picture {
+  display: contents;
+}
 .ex-media.wide {
   aspect-ratio: 16 / 9;
 }

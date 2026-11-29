@@ -13,6 +13,8 @@
 //   POST   /api/admin/update-ytdlp                         (ALLOW_UPDATE=1 + Bearer ADMIN_TOKEN)
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
+const esbuild = require('esbuild');
 const contentDisposition = require('content-disposition');
 const path = require('path');
 const fs = require('fs');
@@ -25,6 +27,7 @@ const { JobManager } = require('./lib/jobs');
 const { StreamManager } = require('./lib/stream');
 const { fetchImage } = require('./lib/safefetch');
 const { buildPages, pageForSite } = require('./lib/pages');
+const { cspHash: THEME_CSP_HASH } = require('./lib/theme-script');
 
 const env = (name, def) => {
   const n = Number(process.env[name]);
@@ -161,11 +164,13 @@ if (process.env.LOG_REQUESTS !== '0') {
     next();
   });
 }
-// Security headers. The UI has no inline script or style and embeds nothing,
-// so the CSP allows only files served by this app (plus YouTube thumbnails).
+// Security headers. The UI has no inline style and embeds nothing, so the CSP
+// allows only files served by this app (plus YouTube thumbnails). The one
+// inline script is the theme switch inlined into <head> by lib/pages.js; its
+// hash lets it run without opening the door to arbitrary inline script.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self' ${THEME_CSP_HASH}`,
   "style-src 'self'",
   "font-src 'self'",
   // Thumbnails come from each site's own image CDN (YouTube, TikTok, Facebook...).
@@ -187,6 +192,58 @@ app.use((req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
+});
+// gzip on the wire (nginx compresses too when it fronts this app, see
+// deploy/nginx.conf). Server-sent events are excluded: compressing them would
+// buffer the progress stream.
+app.use(
+  compression({
+    filter: (req, res) =>
+      !String(res.getHeader('Content-Type') || '').includes('text/event-stream') && compression.filter(req, res),
+  })
+);
+// Minified CSS/JS: the readable sources stay in public/, esbuild minifies them
+// once here at startup (the dev server restarts when public/ changes).
+const MINIFIABLE = {
+  '/app.css': 'css',
+  '/app.js': 'js',
+  '/nav.js': 'js',
+  '/sections.js': 'js',
+  '/sw.js': 'js',
+};
+function minifyAssets() {
+  const out = new Map();
+  for (const [url, loader] of Object.entries(MINIFIABLE)) {
+    try {
+      const code = esbuild.transformSync(fs.readFileSync(path.join(__dirname, 'public', url), 'utf8'), {
+        loader,
+        minify: true,
+        legalComments: 'none',
+      }).code;
+      const body = Buffer.from(code);
+      out.set(url, { body, etag: `"${crypto.createHash('sha1').update(body).digest('hex')}"` });
+    } catch (e) {
+      console.warn(`[assets] ${url} stays unminified: ${e.message}`);
+    }
+  }
+  return out;
+}
+const MINIFIED_ASSETS = minifyAssets();
+app.use((req, res, next) => {
+  const asset = (req.method === 'GET' || req.method === 'HEAD') && MINIFIED_ASSETS.get(req.path);
+  if (!asset) return next();
+  res.setHeader(
+    'Content-Type',
+    req.path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8'
+  );
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('ETag', asset.etag);
+  if (req.headers['if-none-match'] === asset.etag) return res.status(304).end();
+  if (req.method === 'HEAD') {
+    res.setHeader('Content-Length', asset.body.length);
+    return res.status(200).end();
+  }
+  res.send(asset.body);
 });
 // ---------------------------------------------------------------- pages -----
 // Downloader pages (YouTube home + one per platform), rendered once at start.
@@ -234,14 +291,15 @@ if (INDEXNOW_KEY) {
   app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => res.type('text/plain').send(INDEXNOW_KEY));
 }
 
-// Static UI. Fonts and icons rarely change: cache for a week. Everything else
-// (JS, CSS, manifest, service worker) is revalidated on each load, so an
-// update reaches users immediately. Pages are served by the routes above.
+// Static UI. Fonts and icons rarely change: cache for 30 days (long enough for
+// the browsers' cache-lifetime check to pass). Everything else (JS, CSS, the
+// example pictures, manifest, service worker) is revalidated on each load, so
+// an update reaches users immediately. Pages are served by the routes above.
 app.use(
   express.static(path.join(__dirname, 'public'), {
     index: false,
     setHeaders(res, file) {
-      if (/\.(woff2|png|svg)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=604800');
+      if (/\.(woff2|png|svg)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=2592000');
       else res.setHeader('Cache-Control', 'no-cache');
       if (file.endsWith('.webmanifest')) res.setHeader('Content-Type', 'application/manifest+json');
     },

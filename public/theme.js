@@ -1,6 +1,8 @@
 // Applies the saved theme before the first paint (no yellow flash for people
-// who chose dark). Loaded as a normal, render-blocking script on purpose.
-// Yellow is the default; dark only when the user picked it with the moon button.
+// who chose dark). Inlined into <head> by lib/pages.js so no separate request
+// blocks rendering; server.js allows it with the matching CSP hash
+// (lib/theme-script.js). Yellow is the default; dark only when the user picked
+// it with the moon button.
 (function () {
   try {
     if (localStorage.getItem('ytpocket.theme') === 'dark') {

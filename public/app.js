@@ -1284,6 +1284,14 @@ function launchLink() {
   return link;
 }
 
+// The status pill only ever shows a problem, so the check runs once the page
+// has settled: it stays out of the critical path (it was the last request of
+// the load chain). Visibility changes and the minute below keep it fresh.
+function whenIdle(fn) {
+  if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 4000 });
+  else setTimeout(fn, 2000);
+}
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 const restoredUrl = restoreSession();
@@ -1291,5 +1299,5 @@ const startUrl = launchLink() || restoredUrl;
 if (startUrl) loadNow(startUrl);
 updateControls();
 updateTitle();
-checkHealth();
+whenIdle(checkHealth);
 setInterval(() => !document.hidden && checkHealth(), 60000);
