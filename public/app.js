@@ -24,6 +24,10 @@ const el = {
   result: $('#result'),
   skeleton: $('#skeleton'),
   skThumb: $('#skThumb'),
+  skTitle: $('#skTitle'),
+  skMeta: $('#skMeta'),
+  skLine1: $('#skLine1'),
+  skLine2: $('#skLine2'),
   videoBody: $('#videoBody'),
   screen: $('#screen'),
   thumb: $('#thumb'),
@@ -256,6 +260,15 @@ async function checkHealth() {
 
 // ------------------------------------------------------------- info fetch --
 
+async function fetchPreview(url, signal) {
+  try {
+    const r = await fetch(`/api/preview?url=${encodeURIComponent(url)}`, { signal });
+    return r.ok ? readJson(r) : null;
+  } catch {
+    return null;
+  }
+}
+
 function cacheGet(url) {
   const hit = state.infoCache.get(url);
   if (!hit) return null;
@@ -354,12 +367,35 @@ async function fetchInfo(input, { force = false, silent = false } = {}) {
         el.skThumb.hidden = true;
         el.skThumb.removeAttribute('src');
       }
+      el.skTitle.textContent = '';
+      el.skTitle.hidden = true;
+      el.skMeta.textContent = '';
+      el.skMeta.hidden = true;
+      el.skLine1.hidden = false;
+      el.skLine2.hidden = false;
     }
     el.result.setAttribute('aria-busy', 'true');
   }
 
   const ctl = new AbortController();
   if (!silent) state.fetchCtl = ctl;
+  // The oEmbed preview is tiny: title and channel land long before formats.
+  if (!silent && !sameVideo) {
+    fetchPreview(parsed.url, ctl.signal).then((p) => {
+      if (!p || state.fetchCtl !== ctl) return;
+      if (p.title) {
+        el.skTitle.textContent = p.title;
+        el.skTitle.hidden = false;
+        el.skLine1.hidden = true;
+      }
+      if (p.author) {
+        el.skMeta.textContent = p.author;
+        el.skMeta.hidden = false;
+        el.skLine2.hidden = true;
+      }
+      if (p.thumbnail) el.skThumb.src = p.thumbnail;
+    });
+  }
   updateControls();
 
   try {

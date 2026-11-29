@@ -1,6 +1,6 @@
 // Service worker: makes MP3 YT2 Downloader installable and keeps the app shell
 // available when the network drops. API calls and downloads are never cached.
-const CACHE = 'mp3yt2-shell-v6';
+const CACHE = 'mp3yt2-shell-v7';
 const SHELL = [
   '/',
   '/app.css',

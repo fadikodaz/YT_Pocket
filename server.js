@@ -39,6 +39,7 @@ const QUALITIES = [128, 192, 256, 320];
 const MAX_DURATION = env('MAX_DURATION_SEC', 3 * 60 * 60);
 const INFO_TTL = env('INFO_CACHE_MS', 10 * 60 * 1000);
 const infoCache = new TTLMap(INFO_TTL, env('INFO_CACHE_MAX', 150));
+const previewCache = new TTLMap(INFO_TTL, 150);
 setInterval(() => {
   infoCache.prune();
   failCache.prune();
@@ -762,6 +763,37 @@ app.post('/api/info', rateLimit({ max: 40 }), async (req, res) => {
   } catch (e) {
     console.error('[info]', e.code || '', e.message);
     sendError(res, e);
+  }
+});
+
+// Tiny preview (title, channel, picture) for the loading card. YouTube's
+// oEmbed answer takes a fraction of a second, while the full format list takes
+// several seconds; the page can show the video while it waits.
+app.get('/api/preview', rateLimit({ max: 120 }), async (req, res) => {
+  const parsed = ytdlp.normalizeInput(String(req.query.url || ''));
+  if (!parsed || parsed.site !== 'YouTube') return res.json({});
+  const hit = previewCache.get(parsed.url);
+  if (hit) {
+    res.setHeader('Cache-Control', 'private, max-age=600');
+    return res.json(hit);
+  }
+  try {
+    const u = new URL('https://www.youtube.com/oembed');
+    u.searchParams.set('url', parsed.url);
+    u.searchParams.set('format', 'json');
+    const r = await fetch(u, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    const out = {
+      title: String(d.title || ''),
+      author: String(d.author_name || ''),
+      thumbnail: String(d.thumbnail_url || ''),
+    };
+    previewCache.set(parsed.url, out);
+    res.setHeader('Cache-Control', 'private, max-age=600');
+    res.json(out);
+  } catch {
+    res.json({});
   }
 });
 

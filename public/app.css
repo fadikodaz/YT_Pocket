@@ -1357,6 +1357,19 @@ svg {
   object-fit: cover;
   display: block;
 }
+.sk-title {
+  margin: 12px 2px 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.sk-meta {
+  margin: 5px 2px 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
 .sk-line {
   height: 16px;
   margin: 0 2px;
