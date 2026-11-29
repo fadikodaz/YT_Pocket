@@ -23,6 +23,7 @@ const el = {
   error: $('#error'),
   result: $('#result'),
   skeleton: $('#skeleton'),
+  skThumb: $('#skThumb'),
   videoBody: $('#videoBody'),
   screen: $('#screen'),
   thumb: $('#thumb'),
@@ -61,6 +62,7 @@ const sheetSwitch = $('#sheetSwitch');
 const INFO_TTL = 10 * 60 * 1000;
 const INFO_FRESH = 2 * 60 * 1000;
 const STORE_KEY = 'ytpocket.session.v1';
+const INFO_STORE = 'ytpocket.info.v1';
 // "Cut a part" is switched off until it gets a proper timeline UI (frames +
 // drag handles). The server side keeps supporting start/end.
 const CUT_ENABLED = false;
@@ -268,6 +270,24 @@ function cacheSet(url, info) {
   state.infoCache.delete(url);
   state.infoCache.set(url, { info, at: Date.now() });
   while (state.infoCache.size > 30) state.infoCache.delete(state.infoCache.keys().next().value);
+  // Keep the last video for the next page load: reopening the site then shows
+  // it instantly instead of waiting for a fresh lookup.
+  try {
+    localStorage.setItem(INFO_STORE, JSON.stringify({ url, at: Date.now(), info }));
+  } catch {
+    /* storage full or unavailable: not critical */
+  }
+}
+
+function hydrateInfoCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(INFO_STORE));
+    if (saved?.url && saved.info && Date.now() - saved.at < INFO_TTL) {
+      state.infoCache.set(saved.url, { info: saved.info, at: saved.at });
+    }
+  } catch {
+    /* ignore a broken entry */
+  }
 }
 
 function abortFetch() {
@@ -326,6 +346,14 @@ async function fetchInfo(input, { force = false, silent = false } = {}) {
       hide(el.videoBody);
       hide(el.sheet);
       show(el.skeleton);
+      // Show the video's picture straight away; the details follow.
+      if (parsed.id) {
+        el.skThumb.src = thumbUrl(parsed.id, 'hqdefault');
+        el.skThumb.hidden = false;
+      } else {
+        el.skThumb.hidden = true;
+        el.skThumb.removeAttribute('src');
+      }
     }
     el.result.setAttribute('aria-busy', 'true');
   }
@@ -881,8 +909,9 @@ function jobBody(job) {
   else if (job.value.startsWith('video:')) Object.assign(body, { format: 'video', height: Number(job.value.slice(6)) });
   else Object.assign(body, { format: 'mp3', quality: Number(job.value.slice(4)) || 192 });
   if (job.cut) Object.assign(body, { start: job.cut.start, end: job.cut.end });
-  // MP3s stream: the browser's download starts right away (server decides).
-  else if (body.format === 'mp3') body.stream = true;
+  // MP3s and videos stream: the browser's download starts right away (the
+  // server decides whether a video can be streamed; otherwise it's a job).
+  else if (body.format === 'mp3' || body.format === 'video') body.stream = true;
   return body;
 }
 
@@ -1295,6 +1324,7 @@ function whenIdle(fn) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 const restoredUrl = restoreSession();
+hydrateInfoCache();
 const startUrl = launchLink() || restoredUrl;
 if (startUrl) loadNow(startUrl);
 updateControls();

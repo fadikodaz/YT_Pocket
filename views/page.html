@@ -19,7 +19,15 @@
     <link rel="canonical" href="{{origin}}{{path}}" />
     {{{robots}}}
     <meta name="theme-color" content="#FFD43B" />
-    <script>{{{themeScript}}}</script>
+    <script>
+      {
+        {
+          {
+            themeScript;
+          }
+        }
+      }
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MP3 YT2 Downloader" />
     <meta property="og:title" content="{{title}}" />
@@ -92,7 +100,7 @@
           <p class="ex-tag yours">Your video</p>
           <div id="videoCard">
             <div class="skeleton" id="skeleton" hidden>
-              <div class="sk sk-media"></div>
+              <div class="sk sk-media"><img id="skThumb" alt="" hidden /></div>
               <div class="sk sk-line"></div>
               <div class="sk sk-line short"></div>
               <div class="sk sk-row"></div>

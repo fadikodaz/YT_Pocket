@@ -24,7 +24,7 @@ const ffmpegPath = require('ffmpeg-static');
 const ytdlp = require('./lib/ytdlp');
 const { TTLMap } = require('./lib/cache');
 const { JobManager } = require('./lib/jobs');
-const { StreamManager } = require('./lib/stream');
+const { StreamManager, streamableVideo } = require('./lib/stream');
 const { fetchImage } = require('./lib/safefetch');
 const { buildPages, pageForSite } = require('./lib/pages');
 const { cspHash: THEME_CSP_HASH } = require('./lib/theme-script');
@@ -829,18 +829,29 @@ app.post('/api/jobs', rateLimit({ max: 20 }), async (req, res) => {
   try {
     const ip = clientIp(req);
     const spec = await buildSpec(req.body, ip);
-    // MP3 without a cut can be streamed: the browser then downloads it
-    // while it's being made (see lib/stream.js).
-    if (STREAM_MP3 && req.body?.stream === true && spec.kind === 'mp3' && !spec.cut && spec.parts?.[0]?.id) {
-      const data = spec.info || {};
-      Object.assign(spec, {
-        sourceFormat: spec.parts[0].id,
-        artist: data.artist || data.uploader || data.channel || '',
-        estimatedOutput: ytdlp.estimateSize(spec.duration, spec.quality),
-      });
-      const s = streams.create(spec, ip, coverFor(spec)); // cover arrives while the browser connects
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(202).json(streams.view(s));
+    // MP3s and H.264 videos stream: the browser downloads while the server
+    // fetches (and converts) it (see lib/stream.js).
+    if (STREAM_MP3 && req.body?.stream === true && !spec.cut && spec.parts?.[0]?.id) {
+      let s = null;
+      if (spec.kind === 'mp3') {
+        const data = spec.info || {};
+        Object.assign(spec, {
+          sourceFormat: spec.parts[0].id,
+          artist: data.artist || data.uploader || data.channel || '',
+          estimatedOutput: ytdlp.estimateSize(spec.duration, spec.quality),
+        });
+        s = streams.create(spec, ip, coverFor(spec)); // cover arrives while the browser connects
+      } else if (spec.kind === 'video') {
+        const plan = streamableVideo(spec);
+        if (plan) {
+          spec.streamPlan = plan;
+          s = streams.create(spec, ip, Promise.resolve(null));
+        }
+      }
+      if (s) {
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(202).json(streams.view(s));
+      }
     }
     const job = jobs.create(spec, ip);
     res.setHeader('Cache-Control', 'no-store');
