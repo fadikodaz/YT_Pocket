@@ -24,7 +24,7 @@ const ffmpegPath = require('ffmpeg-static');
 const ytdlp = require('./lib/ytdlp');
 const { TTLMap } = require('./lib/cache');
 const { JobManager } = require('./lib/jobs');
-const { StreamManager, streamableVideo } = require('./lib/stream');
+const { StreamManager, streamableMedia } = require('./lib/stream');
 const { fetchImage } = require('./lib/safefetch');
 const { buildPages, pageForSite } = require('./lib/pages');
 const { cspHash: THEME_CSP_HASH } = require('./lib/theme-script');
@@ -861,8 +861,8 @@ app.post('/api/jobs', rateLimit({ max: 20 }), async (req, res) => {
   try {
     const ip = clientIp(req);
     const spec = await buildSpec(req.body, ip);
-    // MP3s and H.264 videos stream: the browser downloads while the server
-    // fetches (and converts) it (see lib/stream.js).
+    // Everything that can be piped streams straight to the browser: nothing
+    // is stored on the server and no progress UI is needed (lib/stream.js).
     if (STREAM_MP3 && req.body?.stream === true && !spec.cut && spec.parts?.[0]?.id) {
       let s = null;
       if (spec.kind === 'mp3') {
@@ -873,10 +873,11 @@ app.post('/api/jobs', rateLimit({ max: 20 }), async (req, res) => {
           estimatedOutput: ytdlp.estimateSize(spec.duration, spec.quality),
         });
         s = streams.create(spec, ip, coverFor(spec)); // cover arrives while the browser connects
-      } else if (spec.kind === 'video') {
-        const plan = streamableVideo(spec);
+      } else {
+        const plan = streamableMedia(spec);
         if (plan) {
           spec.streamPlan = plan;
+          if (spec.kind === 'audio') spec.filename = `${spec.baseName}.m4a`; // AAC audio is streamed in MP4
           s = streams.create(spec, ip, Promise.resolve(null));
         }
       }

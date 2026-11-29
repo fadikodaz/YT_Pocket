@@ -945,9 +945,9 @@ function jobBody(job) {
   else if (job.value.startsWith('video:')) Object.assign(body, { format: 'video', height: Number(job.value.slice(6)) });
   else Object.assign(body, { format: 'mp3', quality: Number(job.value.slice(4)) || 192 });
   if (job.cut) Object.assign(body, { start: job.cut.start, end: job.cut.end });
-  // MP3s and videos stream: the browser's download starts right away (the
-  // server decides whether a video can be streamed; otherwise it's a job).
-  else if (body.format === 'mp3' || body.format === 'video') body.stream = true;
+  // Everything streamable starts the browser download immediately; the row
+  // stays idle instead of showing progress (the server decides if it can).
+  else body.stream = true;
   return body;
 }
 
@@ -1022,15 +1022,9 @@ function applyView(job, view) {
 
   if (job.stream) {
     if (view.status === 'waiting' && !job.saved) openStream(job);
-    if (view.status === 'ready') {
-      if (!job.toasted) {
-        job.toasted = true;
-        toast(`${view.filename || 'Your MP3'} (${fmtBytes(view.size)})`, { title: 'Saved to your Downloads' });
-        announce(`${job.label} saved to your downloads`);
-      }
-      return;
-    }
-    return schedulePoll(job);
+    // One click = one direct browser download. No row progress, no "Saved"
+    // state, no second file on a later click: the browser owns the download.
+    return dropJob(job.key);
   }
 
   if (view.status === 'ready') {
