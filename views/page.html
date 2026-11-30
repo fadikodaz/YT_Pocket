@@ -3,7 +3,7 @@
   Tool page template, rendered by lib/pages.js from lib/content.js.
   {{name}} = escaped text, {{{name}}} = HTML built by the renderer,
   {{origin}} = filled in per request. Not served directly.
-  {{{themeScript}}} = public/theme.js, inlined so the dark theme applies before
+  {{{themeTag}}} = public/theme.js in a complete script tag, inlined so the dark theme applies before
   the first paint (a separate <script src> would block rendering); server.js
   allows it with the matching CSP hash — see lib/theme-script.js.
   {{{sheetSwitch}}} = the "switch to the other format" link, built by
@@ -19,15 +19,7 @@
     <link rel="canonical" href="{{origin}}{{path}}" />
     {{{robots}}}
     <meta name="theme-color" content="#FFD43B" />
-    <script>
-      {
-        {
-          {
-            themeScript;
-          }
-        }
-      }
-    </script>
+    {{{themeTag}}}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MP3 YT2 Downloader" />
     <meta property="og:title" content="{{title}}" />
