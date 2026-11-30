@@ -172,13 +172,13 @@ if (process.env.LOG_REQUESTS !== '0') {
 // hash lets it run without opening the door to arbitrary inline script.
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' ${THEME_CSP_HASH} ${ANALYTICS_CSP_HASH} https://www.googletagmanager.com`,
+  `script-src 'self' ${THEME_CSP_HASH} ${ANALYTICS_CSP_HASH} https://www.googletagmanager.com https://static.cloudflareinsights.com`,
   "style-src 'self'",
   "font-src 'self'",
   // Thumbnails come from each site's own image CDN (YouTube, TikTok, Facebook...).
   "img-src 'self' data: https:",
   "frame-src 'none'",
-  "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com",
+  "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://cloudflareinsights.com",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",
