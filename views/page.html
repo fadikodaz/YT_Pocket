@@ -6,6 +6,8 @@
   {{{themeTag}}} = public/theme.js in a complete script tag, inlined so the dark theme applies before
   the first paint (a separate <script src> would block rendering); server.js
   allows it with the matching CSP hash — see lib/theme-script.js.
+  {{{analyticsTag}}} = the Google Tag Manager loader and initialization script;
+  lib/analytics-script.js keeps its inline code and CSP hash in sync.
   {{{sheetSwitch}}} = the "switch to the other format" link, built by
   lib/pages.js only when the page really has one (an empty href would be a
   dead anchor for users and crawlers).
@@ -19,7 +21,7 @@
     <link rel="canonical" href="{{origin}}{{path}}" />
     {{{robots}}}
     <meta name="theme-color" content="#FFD43B" />
-    {{{themeTag}}}
+    {{{themeTag}}} {{{analyticsTag}}}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MP3 YT2 Downloader" />
     <meta property="og:title" content="{{title}}" />
